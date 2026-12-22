@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Administrasi Pembayaran & Keuangan | PT. Yudya Mahakarya Indonesia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for Interactive Charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#1B2A4A',
+                            light: '#2A3F6E',
+                            dark: '#111B30',
+                        },
+                        gold: {
+                            DEFAULT: '#C8A45D',
+                            light: '#DFC68F',
+                            dark: '#A6833D',
+                            soft: '#F9F4E8',
+                        },
+                        surface: '#F4F6F9',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F4F6F9;
+            color: #1B2A4A;
+            font-family: 'Inter', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        /* Print Styles for Kuitansi & Laporan PDF */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                padding: 16px !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Mobile Overlay -->
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-navy/50 z-30 hidden md:hidden no-print"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-navy text-white flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shrink-0 no-print">
+        <!-- Brand Logo -->
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold to-gold-dark flex items-center justify-center shadow-lg shrink-0">
+                    <span class="font-extrabold text-navy text-sm tracking-tighter">YMI</span>
+                </div>
+                <div class="leading-tight">
+                    <h1 class="font-bold text-sm tracking-wide text-white">PT. YUDYA</h1>
+                    <p class="text-[10px] text-gold-light uppercase tracking-widest font-medium">Mahakarya Indonesia</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden text-slate-300 hover:text-white p-1">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <!-- Menu Links -->
+        <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto custom-scrollbar">
+            <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                <span>Dashboard Utama</span>
+            </button>
+            <button onclick="navigate('pelanggan')" data-nav="pelanggan" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Data Pelanggan</span>
+            </button>
+            <button onclick="navigate('pembayaran')" data-nav="pembayaran" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <span>Administrasi Pembayaran</span>
+            </button>
+            <button onclick="navigate('jadwal')" data-nav="jadwal" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>Jadwal & Angsuran</span>
+            </button>
+            <button onclick="navigate('laporan')" data-nav="laporan" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Laporan Keuangan</span>
+            </button>
+            <div class="pt-4 mt-4 border-t border-white/10">
+                <button onclick="navigate('pengaturan')" data-nav="pengaturan" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+                    <span>Backup & Data</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Location & Role Info Footer -->
+        <div class="p-4 border-t border-white/10 text-[11px] text-slate-300 bg-navy-dark/50">
+            <p class="font-medium text-gold-light">Probolinggo, Jawa Timur</p>
+            <p class="opacity-80 mt-0.5">Sistem Keuangan Terpadu v2.6</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Top Header -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
+            <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center space-x-3">
+                    <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg text-navy hover:bg-slate-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <div>
+                        <h2 id="pageTitle" class="text-base sm:text-lg font-bold text-navy leading-tight">Dashboard Utama</h2>
+                        <p class="text-[11px] text-slate-500 hidden sm:block">PT. Yudya Mahakarya Indonesia — Monitoring Pembayaran & Keuangan</p>
+                    </div>
+                </div>
+
+                <!-- Role Switcher (Simulasi Hak Akses) -->
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Hak Akses Aktif</span>
+                        <span id="roleBadgeText" class="text-xs font-bold text-gold-dark">Admin Penuh</span>
+                    </div>
+                    <select id="roleSwitcher" onchange="changeRole(this.value)" class="text-xs sm:text-sm font-medium bg-surface border border-slate-300 text-navy rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gold/50 cursor-pointer">
+                        <option value="Admin">Role: Admin</option>
+                        <option value="Administrasi">Role: Administrasi</option>
+                        <option value="Keuangan">Role: Keuangan</option>
+                        <option value="Owner">Role: Owner / Manager</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic View Container -->
+        <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+
+            <!-- ================= VIEW 1: DASHBOARD ================= -->
+            <section id="view-dashboard" class="space-y-6">
+                <!-- Role Info Banner -->
+                <div id="readOnlyBanner" class="hidden bg-gold-soft border border-gold/40 text-navy px-4 py-3 rounded-xl text-xs sm:text-sm flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-gold-dark shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Anda masuk sebagai <strong>Owner / Manager</strong> (Mode Baca / Monitoring). Seluruh laporan & grafik ditampilkan secara real-time.</span>
+                </div>
+
+                <!-- 5 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Transaksi</p>
+                        <h3 id="kpiTotalTrx" class="text-2xl font-extrabold text-navy mt-2">0</h3>
+                        <p class="text-xs text-slate-400 mt-1">Pencatatan pembayaran</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                        <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">Pembayaran Masuk</p>
+                        <h3 id="kpiTotalMasuk" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-2">Rp 0</h3>
+                        <p class="text-xs text-slate-400 mt-1">Akumulasi dana diterima</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                        <p class="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">Tagihan Belum Dibayar</p>
+                        <h3 id="kpiBelumBayar" class="text-lg sm:text-xl font-extrabold text-amber-600 mt-2">Rp 0</h3>
+                        <p class="text-xs text-slate-400 mt-1">Total sisa piutang unit</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                        <p class="text-[11px] font-semibold text-rose-700 uppercase tracking-wider">Total Tunggakan</p>
+                        <h3 id="kpiTunggakan" class="text-lg sm:text-xl font-extrabold text-rose-600 mt-2">Rp 0</h3>
+                        <p id="kpiTunggakanCount" class="text-xs text-slate-400 mt-1">0 jadwal terlambat</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs bg-gradient-to-br from-navy to-navy-light text-white">
+                        <p class="text-[11px] font-semibold text-gold-light uppercase tracking-wider">Jumlah Pelanggan</p>
+                        <h3 id="kpiPelanggan" class="text-2xl font-extrabold text-white mt-2">0</h3>
+                        <p class="text-xs text-slate-300 mt-1">Konsumen terdaftar</p>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Harian, Mingguan, Bulanan -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">Transaksi Hari Ini</p>
+                            <p id="sumHarian" class="text-lg font-bold text-navy mt-1">Rp 0</p>
+                            <p id="countHarian" class="text-[11px] text-slate-400">0 transaksi</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-gold-soft text-gold-dark flex items-center justify-center font-bold text-xs">HARI</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">7 Hari Terakhir (Mingguan)</p>
+                            <p id="sumMingguan" class="text-lg font-bold text-navy mt-1">Rp 0</p>
+                            <p id="countMingguan" class="text-[11px] text-slate-400">0 transaksi</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-navy flex items-center justify-center font-bold text-xs">MGG</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500">Bulan Ini (Desember 2026)</p>
+                            <p id="sumBulanan" class="text-lg font-bold text-navy mt-1">Rp 0</p>
+                            <p id="countBulanan" class="text-[11px] text-slate-400">0 transaksi</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">BLN</div>
+                    </div>
+                </div>
+
+                <!-- Grafik Pemasukan & Pengeluaran + Aktivitas Terakhir -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-navy text-sm sm:text-base">Grafik Pemasukan & Pengeluaran</h3>
+                                <p class="text-xs text-slate-500">Perbandingan arus kas masuk (pembayaran unit) vs keluar (operasional)</p>
+                            </div>
+                        </div>
+                        <div class="h-72 relative">
+                            <canvas id="cashflowChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-navy text-sm sm:text-base">Pengingat Jatuh Tempo</h3>
+                            <button onclick="navigate('jadwal')" class="text-xs font-semibold text-gold-dark hover:underline">Lihat Semua</button>
+                        </div>
+                        <div id="dashboardReminders" class="space-y-3 flex-1 overflow-y-auto custom-scrollbar max-h-72">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 2: DATA PELANGGAN ================= -->
+            <section id="view-pelanggan" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                        <input type="text" id="custSearch" oninput="renderPelanggan()" placeholder="Cari ID, nama, WA, blok, atau proyek..." class="flex-1 px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/50">
+                        <select id="custProjectFilter" onchange="renderPelanggan()" class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-gold/50">
+                            <option value="Semua">Semua Proyek</option>
+                            <option value="Perumahan JENGGRONG Cityland">Perumahan JENGGRONG Cityland</option>
+                            <option value="Perumahan JENGGRONG CityLand 2">Perumahan JENGGRONG CityLand 2</option>
+                        </select>
+                    </div>
+                    <button onclick="openPelangganModal()" data-perm="managePelanggan" class="px-5 py-2.5 bg-navy hover:bg-navy-light text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>Tambah Pelanggan</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">ID & Nama Pelanggan</th>
+                                    <th class="py-3.5 px-4">Kontak & Alamat</th>
+                                    <th class="py-3.5 px-4">Proyek & Unit</th>
+                                    <th class="py-3.5 px-4 text-right">Harga Transaksi</th>
+                                    <th class="py-3.5 px-4 text-right">Total Dibayar</th>
+                                    <th class="py-3.5 px-4 text-right">Sisa Tagihan</th>
+                                    <th class="py-3.5 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pelangganTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 3: ADMINISTRASI PEMBAYARAN ================= -->
+            <section id="view-pembayaran" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                        <input type="text" id="paySearch" oninput="renderPembayaran()" placeholder="Cari No. TRX, nama, tanggal, atau proyek..." class="flex-1 px-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-gold/50">
+                        <select id="payStatusFilter" onchange="renderPembayaran()" class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-gold/50">
+                            <option value="Semua">Semua Status</option>
+                            <option value="LUNAS">LUNAS</option>
+                            <option value="CICILAN">CICILAN</option>
+                            <option value="BELUM BAYAR">BELUM BAYAR</option>
+                            <option value="TERLAMBAT">TERLAMBAT</option>
+                        </select>
+                    </div>
+                    <button onclick="openPembayaranModal()" data-perm="managePembayaran" class="px-5 py-2.5 bg-gold hover:bg-gold-dark text-navy font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>Catat Pembayaran Baru</span>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">No. TRX & Tanggal</th>
+                                    <th class="py-3.5 px-4">Pelanggan & Proyek</th>
+                                    <th class="py-3.5 px-4">Jenis & Metode</th>
+                                    <th class="py-3.5 px-4 text-right">Nominal Bayar</th>
+                                    <th class="py-3.5 px-4 text-right">Sisa Tagihan</th>
+                                    <th class="py-3.5 px-4 text-center">Status</th>
+                                    <th class="py-3.5 px-4 text-center">Bukti / Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pembayaranTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 4: JADWAL & MONITORING ANGSURAN ================= -->
+            <section id="view-jadwal" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-navy">Jadwal & Monitoring Angsuran</h3>
+                        <p class="text-xs text-slate-500">Pantau jatuh tempo, pengingat pembayaran, dan daftar pelanggan yang menunggak.</p>
+                    </div>
+                    <select id="jadwalFilter" onchange="renderJadwal()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-gold/50">
+                        <option value="Semua">Semua Jadwal</option>
+                        <option value="TERLAMBAT">Hanya Menunggak / Terlambat</option>
+                        <option value="BELUM LUNAS">Belum Lunas (Mendatang)</option>
+                        <option value="LUNAS">Sudah Lunas</option>
+                    </select>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">Pelanggan & Unit</th>
+                                    <th class="py-3.5 px-4">Angsuran Ke</th>
+                                    <th class="py-3.5 px-4">Jatuh Tempo</th>
+                                    <th class="py-3.5 px-4 text-right">Nominal Angsuran</th>
+                                    <th class="py-3.5 px-4 text-center">Pengingat</th>
+                                    <th class="py-3.5 px-4 text-center">Status</th>
+                                    <th class="py-3.5 px-4 text-center">Riwayat</th>
+                                </tr>
+                            </thead>
+                            <tbody id="jadwalTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= VIEW 5: LAPORAN KEUANGAN ================= -->
+            <section id="view-laporan" class="hidden space-y-5">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="reportType" onchange="renderLaporan()" class="px-3.5 py-2.5 text-sm font-medium border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-gold/50">
+                            <option value="harian">Laporan Pembayaran Harian</option>
+                            <option value="bulanan" selected>Laporan Pembayaran Bulanan</option>
+                            <option value="tahunan">Laporan Pembayaran Tahunan</option>
+                            <option value="pelanggan">Rekap Pembayaran per Pelanggan</option>
+                            <option value="tunggakan">Rekap Tunggakan & Jatuh Tempo</option>
+                            <option value="arus_kas">Rekap Pemasukan & Pengeluaran</option>
+                            <option value="piutang">Laporan Piutang Unit</option>
+                        </select>
+                        <button onclick="openPengeluaranModal()" data-perm="manageKeuangan" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-navy text-xs sm:text-sm font-semibold rounded-xl transition">
+                            + Catat Pengeluaran
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="exportLaporanCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition">
+                            Ekspor Excel (CSV)
+                        </button>
+                        <button onclick="printLaporan()" class="px-4 py-2.5 bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-semibold rounded-xl transition">
+                            Cetak / Ekspor PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Report Output Card -->
+                <div id="reportContainer" class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                    <!-- Rendered dynamically -->
+                </div>
+            </section>
+
+            <!-- ================= VIEW 6: BACKUP & DATA ================= -->
+            <section id="view-pengaturan" class="hidden space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                        <h3 class="font-bold text-navy text-base">Backup & Restore Data Sistem</h3>
+                        <p class="text-sm text-slate-500">Simpan salinan seluruh data pelanggan, pembayaran, jadwal angsuran, dan pengeluaran ke file JSON atau pulihkan kembali kapan saja.</p>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button onclick="backupDataJSON()" class="px-5 py-2.5 bg-navy hover:bg-navy-light text-white text-sm font-semibold rounded-xl transition">
+                                Unduh Backup (JSON)
+                            </button>
+                            <label data-perm="adminOnly" class="px-5 py-2.5 bg-gold hover:bg-gold-dark text-navy text-sm font-bold rounded-xl cursor-pointer transition inline-block">
+                                Restore dari JSON
+                                <input type="file" accept=".json" onchange="restoreDataJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                        <h3 class="font-bold text-navy text-base">Reset ke Data Awal</h3>
+                        <p class="text-sm text-slate-500">Mengembalikan seluruh data aplikasi ke contoh awal perumahan PT. Yudya Mahakarya Indonesia (Perumahan JENGGRONG Cityland & CityLand 2).</p>
+                        <div class="pt-2">
+                            <button onclick="resetToDefaultData()" data-perm="adminOnly" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-xl transition">
+                                Reset Data Default
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ================= PRINT AREA (KUITANSI / LAPORAN) ================= -->
+    <div id="printArea" class="hidden"></div>
+
+    <!-- ================= MODAL: TAMBAH/EDIT PELANGGAN ================= -->
+    <div id="pelangganModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 bg-navy text-white flex items-center justify-between">
+                <h3 id="pelangganModalTitle" class="font-bold text-base">Tambah Data Pelanggan</h3>
+                <button onclick="closeModal('pelangganModal')" class="text-slate-300 hover:text-white">&times;</button>
+            </div>
+            <form id="pelangganForm" onsubmit="savePelanggan(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-4">
+                <input type="hidden" id="custIdEdit">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ID Pelanggan (Otomatis)</label>
+                        <input type="text" id="custKode" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-200 rounded-lg font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+                        <input type="text" id="custNama" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor WhatsApp *</label>
+                        <input type="text" id="custWA" required placeholder="081234567890" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat *</label>
+                        <input type="text" id="custAlamat" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Proyek / Perumahan *</label>
+                        <select id="custProyek" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                            <option value="Perumahan JENGGRONG Cityland">Perumahan JENGGRONG Cityland</option>
+                            <option value="Perumahan JENGGRONG CityLand 2">Perumahan JENGGRONG CityLand 2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tipe Unit / Pekerjaan *</label>
+                        <select id="custTipe" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                            <option value="Type 34/65">Type 34/65</option>
+                            <option value="Type 72/74">Type 72/74</option>
+                            <option value="Type 100/68">Type 100/68</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Blok / Kavling *</label>
+                        <input type="text" id="custBlok" required placeholder="Blok A-12" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Transaksi (Rp) *</label>
+                        <input type="number" id="custHarga" required min="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('pelangganModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-navy hover:bg-navy-light text-white rounded-lg">Simpan Pelanggan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CATAT PEMBAYARAN ================= -->
+    <div id="pembayaranModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 bg-navy text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Catat Pembayaran Baru</h3>
+                <button onclick="closeModal('pembayaranModal')" class="text-slate-300 hover:text-white">&times;</button>
+            </div>
+            <form id="pembayaranForm" onsubmit="savePembayaran(event)" class="p-6 overflow-y-auto custom-scrollbar space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">No. Transaksi (Otomatis)</label>
+                        <input type="text" id="payNoTrx" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-200 rounded-lg font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pembayaran *</label>
+                        <input type="date" id="payTanggal" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Pelanggan *</label>
+                    <select id="payCustId" required onchange="onSelectPayCustomer()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"></select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Pembayaran *</label>
+                        <select id="payJenis" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                            <option value="DP">DP</option>
+                            <option value="Cicilan">Cicilan</option>
+                            <option value="Pelunasan">Pelunasan</option>
+                            <option value="Biaya Tambahan">Biaya Tambahan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Pembayaran *</label>
+                        <select id="payMetode" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                            <option value="Transfer">Transfer</option>
+                            <option value="Tunai">Tunai</option>
+                            <option value="QRIS">QRIS</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Tagihan Saat Ini (Rp)</label>
+                        <input type="number" id="payTagihan" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-200 rounded-lg font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Pembayaran (Rp) *</label>
+                        <input type="number" id="payNominal" required min="1" oninput="updateLiveSisa()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-semibold text-emerald-700">
+                    </div>
+                </div>
+                <div class="p-3 bg-gold-soft rounded-lg border border-gold/30 flex items-center justify-between text-xs">
+                    <span class="font-medium text-navy">Estimasi Sisa Tagihan Setelah Bayar:</span>
+                    <span id="liveSisaText" class="font-bold text-navy text-sm">Rp 0</span>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Transaksi</label>
+                    <textarea id="payKeterangan" rows="2" placeholder="Contoh: Angsuran ke-3 transfer via BCA..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('pembayaranModal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-gold hover:bg-gold-dark text-navy rounded-lg">Simpan Pembayaran</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: TAMBAH PENGELUARAN ================= -->
+    <div id="pengeluaranModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-navy text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Catat Pengeluaran Operasional</h3>
+                <button onclick="closeModal('pengeluaranModal')" class="text-slate-300 hover:text-white">&times;</button>
+            </div>
+            <form onsubmit="savePengeluaran(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal *</label>
+                    <input type="date" id="expTanggal" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori / Keperluan *</label>
+                    <input type="text" id="expKet" required placeholder="Contoh: Pembelian semen & pasir proyek" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp) *</label>
+                    <input type="number" id="expNominal" required min="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('pengeluaranModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold bg-navy text-white rounded-lg">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: RIWAYAT PEMBAYARAN PELANGGAN ================= -->
+    <div id="riwayatModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy/60 backdrop-blur-xs p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden max-h-[85vh] flex flex-col">
+            <div class="px-6 py-4 bg-navy text-white flex items-center justify-between">
+                <h3 id="riwayatModalTitle" class="font-bold text-base">Riwayat Pembayaran Pelanggan</h3>
+                <button onclick="closeModal('riwayatModal')" class="text-slate-300 hover:text-white">&times;</button>
+            </div>
+            <div id="riwayatModalBody" class="p-6 overflow-y-auto custom-scrollbar space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden no-print">
+        <div class="bg-navy text-white px-4 py-3 rounded-xl shadow-lg border border-gold/40 flex items-center space-x-2 text-sm">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            <span id="toastMsg">Berhasil!</span>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'ymi_admin_pembayaran_v26';
+        const TODAY = '2026-12-21';
+
+        const DEFAULT_DB = {
+            pelanggan: [
+                {
+                    id: 1,
+                    kode: 'PLG-001',
+                    nama: 'Budi Santoso',
+                    wa: '081234567801',
+                    alamat: 'Jl. Panglima Sudirman No. 45, Probolinggo',
+                    proyek: 'Perumahan JENGGRONG Cityland',
+                    tipe: 'Type 34/65',
+                    blok: 'Blok A-01',
+                    harga: 225000000
+                },
+                {
+                    id: 2,
+                    kode: 'PLG-002',
+                    nama: 'Siti Aminah',
+                    wa: '085234567802',
+                    alamat: 'Jl. Soekarno Hatta No. 112, Probolinggo',
+                    proyek: 'Perumahan JENGGRONG Cityland',
+                    tipe: 'Type 72/74',
+                    blok: 'Blok B-04',
+                    harga: 385000000
+                },
+                {
+                    id: 3,
+                    kode: 'PLG-003',
+                    nama: 'Hendra Wijaya',
+                    wa: '081987654303',
+                    alamat: 'Jl. Mastrip No. 18, Kanigaran',
+                    proyek: 'Perumahan JENGGRONG CityLand 2',
+                    tipe: 'Type 100/68',
+                    blok: 'Blok C-02',
+                    harga: 520000000
+                },
+                {
+                    id: 4,
+                    kode: 'PLG-004',
+                    nama: 'Dewi Lestari',
+                    wa: '082112233404',
+                    alamat: 'Jl. Basuki Rahmat No. 7, Probolinggo',
+                    proyek: 'Perumahan JENGGRONG CityLand 2',
+                    tipe: 'Type 34/65',
+                    blok: 'Blok A-09',
+                    harga: 230000000
+                }
+            ],
+            pembayaran: [
+                {
+                    id: 1,
+                    noTrx: 'TRX-2026-0001',
+                    noKwt: 'KWT-2026-0001',
+                    tanggal: '2026-10-05',
+                    pelangganId: 1,
+                    jenis: 'DP',
+                    nominal: 45000000,
+                    metode: 'Transfer',
+                    keterangan: 'Pembayaran DP 20% Unit Blok A-01'
+                },
+                {
+                    id: 2,
+                    noTrx: 'TRX-2026-0002',
+                    noKwt: 'KWT-2026-0002',
+                    tanggal: '2026-11-05',
+                    pelangganId: 1,
+                    jenis: 'Cicilan',
+                    nominal: 15000000,
+                    metode: 'Transfer',
+                    keterangan: 'Angsuran ke-1 November 2026'
+                },
+                {
+                    id: 3,
+                    noTrx: 'TRX-2026-0003',
+                    noKwt: 'KWT-2026-0003',
+                    tanggal: '2026-11-12',
+                    pelangganId: 2,
+                    jenis: 'DP',
+                    nominal: 100000000,
+                    metode: 'Transfer',
+                    keterangan: 'DP Pembelian Type 72/74 Blok B-04'
+                },
+                {
+                    id: 4,
+                    noTrx: 'TRX-2026-0004',
+                    noKwt: 'KWT-2026-0004',
+                    tanggal: '2026-12-18',
+                    pelangganId: 3,
+                    jenis: 'DP',
+                    nominal: 150000000,
+                    metode: 'Transfer',
+                    keterangan: 'DP Unit Type 100/68 CityLand 2'
+                },
+                {
+                    id: 5,
+                    noTrx: 'TRX-2026-0005',
+                    noKwt: 'KWT-2026-0005',
+                    tanggal: '2026-12-21',
+                    pelangganId: 4,
+                    jenis: 'Pelunasan',
+                    nominal: 230000000,
+                    metode: 'QRIS',
+                    keterangan: 'Pelunasan Cash Keras Blok A-09'
+                }
+            ],
+            jadwal: [
+                { id: 1, pelangganId: 1, ke: 'Angsuran 2', jatuhTempo: '2026-12-05', nominal: 15000000, status: 'TERLAMBAT' },
+                { id: 2, pelangganId: 2, ke: 'Angsuran 1', jatuhTempo: '2026-12-25', nominal: 25000000, status: 'BELUM LUNAS' },
+                { id: 3, pelangganId: 3, ke: 'Angsuran 1', jatuhTempo: '2027-01-18', nominal: 30000000, status: 'BELUM LUNAS' },
+                { id: 4, pelangganId: 4, ke: 'Pelunasan', jatuhTempo: '2026-12-21', nominal: 230000000, status: 'LUNAS' }
+            ],
+            pengeluaran: [
+                { id: 1, tanggal: '2026-10-15', keterangan: 'Material Semen & Besi Cityland', nominal: 48000000 },
+                { id: 2, tanggal: '2026-11-20', keterangan: 'Upah Tukang & Mandor Lapangan', nominal: 35000000 },
+                { id: 3, tanggal: '2026-12-10', keterangan: 'Operasional Kantor & Legalitas Notaris', nominal: 22000000 }
+            ]
+        };
+
+        let db = { pelanggan: [], pembayaran: [], jadwal: [], pengeluaran: [] };
+        let currentRole = 'Admin';
+        let cashflowChartInstance = null;
+
+        function loadDB() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try { db = JSON.parse(raw); } catch (e) { db = structuredClone(DEFAULT_DB); }
+            } else {
+                db = structuredClone(DEFAULT_DB);
+                saveDB();
+            }
+        }
+
+        function saveDB() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        }
+
+        function formatRp(num) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num || 0);
+        }
+
+        function formatTgl(str) {
+            if (!str) return '-';
+            return new Date(str + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // Terbilang otomatis Bahasa Indonesia
+        function terbilang(nilai) {
+            const angka = Math.floor(Math.abs(nilai));
+            const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+            if (angka < 12) return huruf[angka];
+            if (angka < 20) return terbilang(angka - 10) + ' Belas';
+            if (angka < 100) return terbilang(Math.floor(angka / 10)) + ' Puluh ' + terbilang(angka % 10);
+            if (angka < 200) return 'Seratus ' + terbilang(angka - 100);
+            if (angka < 1000) return terbilang(Math.floor(angka / 100)) + ' Ratus ' + terbilang(angka % 100);
+            if (angka < 2000) return 'Seribu ' + terbilang(angka - 1000);
+            if (angka < 1000000) return terbilang(Math.floor(angka / 1000)) + ' Ribu ' + terbilang(angka % 1000);
+            if (angka < 1000000000) return terbilang(Math.floor(angka / 1000000)) + ' Juta ' + terbilang(angka % 1000000);
+            if (angka < 1000000000000) return terbilang(Math.floor(angka / 1000000000)) + ' Miliar ' + terbilang(angka % 1000000000);
+            return '';
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2800);
+        }
+
+        // Hitung total dibayar & sisa tagihan pelanggan
+        function getPelangganStats(pelangganId) {
+            const p = db.pelanggan.find(x => x.id === Number(pelangganId));
+            const totalBayar = db.pembayaran
+                .filter(b => b.pelangganId === Number(pelangganId))
+                .reduce((s, b) => s + Number(b.nominal), 0);
+            const sisa = p ? Math.max(0, Number(p.harga) - totalBayar) : 0;
+            return { totalBayar, sisa, harga: p ? Number(p.harga) : 0 };
+        }
+
+        // Navigation
+        function navigate(view) {
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === view) {
+                    btn.className = 'nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-semibold bg-gold text-navy shadow-xs transition';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white transition';
+                }
+            });
+
+            const titles = {
+                dashboard: 'Dashboard Utama',
+                pelanggan: 'Data Pelanggan',
+                pembayaran: 'Administrasi Pembayaran',
+                jadwal: 'Jadwal & Monitoring Angsuran',
+                laporan: 'Laporan Keuangan',
+                pengaturan: 'Backup & Pengaturan Data'
+            };
+            document.getElementById('pageTitle').textContent = titles[view];
+
+            // Close mobile sidebar
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.add('hidden');
+
+            renderAll();
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebarOverlay');
+            sb.classList.toggle('-translate-x-full');
+            ov.classList.toggle('hidden');
+        }
+
+        // Role Switcher
+        function changeRole(role) {
+            currentRole = role;
+            const badge = document.getElementById('roleBadgeText');
+            const banner = document.getElementById('readOnlyBanner');
+            const labels = {
+                Admin: 'Admin Penuh',
+                Administrasi: 'Staf Administrasi',
+                Keuangan: 'Divisi Keuangan',
+                Owner: 'Owner / Manager (Baca)'
+            };
+            badge.textContent = labels[role];
+            banner.classList.toggle('hidden', role !== 'Owner');
+            applyPermissions();
+            renderAll();
+            showToast(`Berpindah ke hak akses: ${labels[role]}`);
+        }
+
+        function applyPermissions() {
+            document.querySelectorAll('[data-perm]').forEach(el => {
+                const perm = el.dataset.perm;
+                let allowed = false;
+                if (perm === 'adminOnly') allowed = currentRole === 'Admin';
+                if (perm === 'managePelanggan') allowed = ['Admin', 'Administrasi'].includes(currentRole);
+                if (perm === 'managePembayaran') allowed = ['Admin', 'Administrasi'].includes(currentRole);
+                if (perm === 'manageKeuangan') allowed = ['Admin', 'Keuangan'].includes(currentRole);
+                el.classList.toggle('hidden', !allowed);
+            });
+        }
+
+        // Render All Views
+        function renderAll() {
+            renderDashboard();
+            renderPelanggan();
+            renderPembayaran();
+            renderJadwal();
+            renderLaporan();
+            applyPermissions();
+        }
+
+        // 1. Render Dashboard
+        function renderDashboard() {
+            const totalTrx = db.pembayaran.length;
+            const totalMasuk = db.pembayaran.reduce((s, b) => s + Number(b.nominal), 0);
+            const totalHargaSemua = db.pelanggan.reduce((s, p) => s + Number(p.harga), 0);
+            const totalBelumBayar = Math.max(0, totalHargaSemua - totalMasuk);
+
+            const jadwalTerlambat = db.jadwal.filter(j => j.status === 'TERLAMBAT');
+            const totalTunggakan = jadwalTerlambat.reduce((s, j) => s + Number(j.nominal), 0);
+
+            document.getElementById('kpiTotalTrx').textContent = totalTrx;
+            document.getElementById('kpiTotalMasuk').textContent = formatRp(totalMasuk);
+            document.getElementById('kpiBelumBayar').textContent = formatRp(totalBelumBayar);
+            document.getElementById('kpiTunggakan').textContent = formatRp(totalTunggakan);
+            document.getElementById('kpiTunggakanCount').textContent = `${jadwalTerlambat.length} jadwal terlambat`;
+            document.getElementById('kpiPelanggan').textContent = db.pelanggan.length;
+
+            // Harian, Mingguan, Bulanan
+            const harianItems = db.pembayaran.filter(b => b.tanggal === TODAY);
+            const mingguanItems = db.pembayaran.filter(b => {
+                const diff = (new Date(TODAY) - new Date(b.tanggal)) / (1000 * 60 * 60 * 24);
+                return diff >= 0 && diff <= 7;
+            });
+            const bulananItems = db.pembayaran.filter(b => b.tanggal.startsWith('2026-12'));
+
+            document.getElementById('sumHarian').textContent = formatRp(harianItems.reduce((s, x) => s + Number(x.nominal), 0));
+            document.getElementById('countHarian').textContent = `${harianItems.length} transaksi`;
+            document.getElementById('sumMingguan').textContent = formatRp(mingguanItems.reduce((s, x) => s + Number(x.nominal), 0));
+            document.getElementById('countMingguan').textContent = `${mingguanItems.length} transaksi`;
+            document.getElementById('sumBulanan').textContent = formatRp(bulananItems.reduce((s, x) => s + Number(x.nominal), 0));
+            document.getElementById('countBulanan').textContent = `${bulananItems.length} transaksi`;
+
+            // Reminders
+            const remContainer = document.getElementById('dashboardReminders');
+            const activeJadwal = db.jadwal.filter(j => j.status !== 'LUNAS');
+            if (activeJadwal.length === 0) {
+                remContainer.innerHTML = `<p class="text-xs text-slate-400">Tidak ada tunggakan atau jatuh tempo aktif.</p>`;
+            } else {
+                remContainer.innerHTML = activeJadwal.map(j => {
+                    const p = db.pelanggan.find(x => x.id === j.pelangganId);
+                    const isLate = j.status === 'TERLAMBAT';
+                    return `
+                        <div class="p-3 rounded-xl border ${isLate ? 'bg-rose-50/70 border-rose-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-navy">${p ? p.nama : '-'}</p>
+                                <p class="text-[11px] text-slate-500">${j.ke} • Tempo: ${formatTgl(j.jatuhTempo)}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs font-bold ${isLate ? 'text-rose-600' : 'text-navy'}">${formatRp(j.nominal)}</p>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${isLate ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}">${j.status}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Chart.js Pemasukan & Pengeluaran
+            const months = ['2026-10', '2026-11', '2026-12'];
+            const labels = ['Okt 2026', 'Nov 2026', 'Des 2026'];
+            const dataMasuk = months.map(m => db.pembayaran.filter(b => b.tanggal.startsWith(m)).reduce((s, x) => s + Number(x.nominal), 0));
+            const dataKeluar = months.map(m => db.pengeluaran.filter(e => e.tanggal.startsWith(m)).reduce((s, x) => s + Number(x.nominal), 0));
+
+            const ctx = document.getElementById('cashflowChart').getContext('2d');
+            if (cashflowChartInstance) cashflowChartInstance.destroy();
+            cashflowChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Pemasukan', data: dataMasuk, backgroundColor: '#1B2A4A', borderRadius: 6 },
+                        { label: 'Pengeluaran', data: dataKeluar, backgroundColor: '#C8A45D', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: v => 'Rp ' + (v / 1000000) + ' Jt'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Render Pelanggan
+        function renderPelanggan() {
+            const q = document.getElementById('custSearch').value.toLowerCase();
+            const proj = document.getElementById('custProjectFilter').value;
+            const list = db.pelanggan.filter(p => {
+                const matchQ = `${p.kode} ${p.nama} ${p.wa} ${p.blok} ${p.proyek}`.toLowerCase().includes(q);
+                const matchP = proj === 'Semua' || p.proyek === proj;
+                return matchQ && matchP;
+            });
+
+            const canEdit = ['Admin', 'Administrasi'].includes(currentRole);
+            document.getElementById('pelangganTableBody').innerHTML = list.map(p => {
+                const st = getPelangganStats(p.id);
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="text-[11px] font-mono text-gold-dark font-semibold">${p.kode}</div>
+                            <div class="font-semibold text-navy">${p.nama}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs">
+                            <div class="text-navy font-medium">${p.wa}</div>
+                            <div class="text-slate-500">${p.alamat}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs">
+                            <div class="font-medium text-navy">${p.proyek}</div>
+                            <div class="text-slate-500">${p.tipe} • <strong>${p.blok}</strong></div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-navy">${formatRp(p.harga)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-emerald-700">${formatRp(st.totalBayar)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold ${st.sisa > 0 ? 'text-amber-600' : 'text-emerald-600'}">${formatRp(st.sisa)}</td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            <button onclick="viewRiwayat(${p.id})" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-navy rounded-lg mr-1">Riwayat</button>
+                            ${canEdit ? `<button onclick="openPelangganModal(${p.id})" class="px-2.5 py-1 text-xs font-medium bg-gold-soft hover:bg-gold/30 text-navy rounded-lg">Edit</button>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 3. Render Pembayaran
+        function renderPembayaran() {
+            const q = document.getElementById('paySearch').value.toLowerCase();
+            const stFilter = document.getElementById('payStatusFilter').value;
+
+            const list = db.pembayaran.filter(b => {
+                const p = db.pelanggan.find(x => x.id === b.pelangganId);
+                const st = getPelangganStats(b.pelangganId);
+                const status = st.sisa === 0 ? 'LUNAS' : 'CICILAN';
+                const matchQ = `${b.noTrx} ${b.tanggal} ${p ? p.nama : ''} ${p ? p.proyek : ''}`.toLowerCase().includes(q);
+                const matchS = stFilter === 'Semua' || status === stFilter;
+                return matchQ && matchS;
+            });
+
+            document.getElementById('pembayaranTableBody').innerHTML = list.map(b => {
+                const p = db.pelanggan.find(x => x.id === b.pelangganId);
+                const st = getPelangganStats(b.pelangganId);
+                const status = st.sisa === 0 ? 'LUNAS' : 'CICILAN';
+                const badgeClass = status === 'LUNAS'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="font-mono text-xs font-bold text-navy">${b.noTrx}</div>
+                            <div class="text-[11px] text-slate-400">${formatTgl(b.tanggal)}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-navy">${p ? p.nama : '-'}</div>
+                            <div class="text-xs text-slate-500">${p ? `${p.proyek} (${p.blok})` : '-'}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs">
+                            <span class="font-semibold text-navy">${b.jenis}</span>
+                            <div class="text-slate-500">${b.metode}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-emerald-700">${formatRp(b.nominal)}</td>
+                        <td class="py-3.5 px-4 text-right font-medium text-slate-600">${formatRp(st.sisa)}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-1 text-[11px] font-bold rounded-full border ${badgeClass}">${status}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            <button onclick="printKuitansi(${b.id})" class="px-3 py-1.5 text-xs font-semibold bg-navy hover:bg-navy-light text-white rounded-lg inline-flex items-center space-x-1">
+                                <svg class="w-3.5 h-3.5 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                <span>Kuitansi</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 4. Render Jadwal
+        function renderJadwal() {
+            const filter = document.getElementById('jadwalFilter').value;
+            const list = db.jadwal.filter(j => filter === 'Semua' || j.status === filter);
+            document.getElementById('jadwalTableBody').innerHTML = list.map(j => {
+                const p = db.pelanggan.find(x => x.id === j.pelangganId);
+                const badge = j.status === 'LUNAS'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : j.status === 'TERLAMBAT'
+                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                const reminderText = j.status === 'LUNAS'
+                    ? 'Selesai'
+                    : j.status === 'TERLAMBAT'
+                    ? '⚠️ Segera Tagih!'
+                    : 'Jatuh tempo dekat';
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-navy">${p ? p.nama : '-'}</div>
+                            <div class="text-xs text-slate-500">${p ? `${p.proyek} • ${p.blok}` : '-'}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs font-medium text-navy">${j.ke}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600">${formatTgl(j.jatuhTempo)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold text-navy">${formatRp(j.nominal)}</td>
+                        <td class="py-3.5 px-4 text-center text-xs font-medium ${j.status === 'TERLAMBAT' ? 'text-rose-600' : 'text-slate-500'}">${reminderText}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="px-2.5 py-1 text-[11px] font-bold rounded-full border ${badge}">${j.status}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="viewRiwayat(${j.pelangganId})" class="px-3 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-navy rounded-lg">Detail</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 5. Render Laporan Keuangan
+        function renderLaporan() {
+            const type = document.getElementById('reportType').value;
+            const box = document.getElementById('reportContainer');
+            const totalMasuk = db.pembayaran.reduce((s, x) => s + Number(x.nominal), 0);
+            const totalKeluar = db.pengeluaran.reduce((s, x) => s + Number(x.nominal), 0);
+
+            if (type === 'arus_kas') {
+                box.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-2">
+                        <div>
+                            <h3 class="font-bold text-navy text-lg">Rekap Pemasukan & Pengeluaran</h3>
+                            <p class="text-xs text-slate-500">PT. YUDYA MAHAKARYA INDONESIA — Tahun 2026</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-slate-500">Saldo Bersih (Cashflow)</p>
+                            <p class="text-xl font-extrabold text-navy">${formatRp(totalMasuk - totalKeluar)}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <p class="text-xs font-semibold text-emerald-700">Total Pemasukan</p>
+                            <p class="text-2xl font-bold text-emerald-800 mt-1">${formatRp(totalMasuk)}</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                            <p class="text-xs font-semibold text-rose-700">Total Pengeluaran</p>
+                            <p class="text-2xl font-bold text-rose-800 mt-1">${formatRp(totalKeluar)}</p>
+                        </div>
+                    </div>
+                    <h4 class="font-bold text-sm text-navy pt-2">Rincian Pengeluaran Operasional</h4>
+                    <table class="w-full text-sm border-collapse">
+                        <thead><tr class="bg-slate-50 text-left text-xs uppercase text-slate-500"><th class="p-3">Tanggal</th><th class="p-3">Keperluan</th><th class="p-3 text-right">Nominal</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${db.pengeluaran.map(e => `<tr><td class="p-3">${formatTgl(e.tanggal)}</td><td class="p-3">${e.keterangan}</td><td class="p-3 text-right font-semibold text-rose-600">${formatRp(e.nominal)}</td></tr>`).join('')}</tbody>
+                    </table>
+                `;
+            } else {
+                const titleMap = {
+                    harian: `Laporan Pembayaran Harian (${formatTgl(TODAY)})`,
+                    bulanan: 'Laporan Pembayaran Bulanan (Desember 2026)',
+                    tahunan: 'Laporan Pembayaran Tahunan (2026)',
+                    pelanggan: 'Rekap Pembayaran per Pelanggan',
+                    tunggakan: 'Rekap Tunggakan & Jatuh Tempo',
+                    piutang: 'Laporan Piutang Unit'
+                };
+                box.innerHTML = `
+                    <div class="border-b border-slate-100 pb-4">
+                        <h3 class="font-bold text-navy text-lg">${titleMap[type]}</h3>
+                        <p class="text-xs text-slate-500">PT. YUDYA MAHAKARYA INDONESIA — Dicetak pada ${formatTgl(TODAY)}</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm border-collapse">
+                            <thead><tr class="bg-slate-50 text-left text-xs uppercase text-slate-500"><th class="p-3">Pelanggan</th><th class="p-3">Proyek / Unit</th><th class="p-3 text-right">Total Harga</th><th class="p-3 text-right">Sudah Dibayar</th><th class="p-3 text-right">Sisa / Piutang</th></tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${db.pelanggan.map(p => {
+                                    const st = getPelangganStats(p.id);
+                                    return `<tr><td class="p-3 font-semibold text-navy">${p.nama}</td><td class="p-3 text-xs text-slate-600">${p.proyek} (${p.blok})</td><td class="p-3 text-right">${formatRp(p.harga)}</td><td class="p-3 text-right text-emerald-700 font-semibold">${formatRp(st.totalBayar)}</td><td class="p-3 text-right font-bold ${st.sisa > 0 ? 'text-amber-600' : 'text-emerald-600'}">${formatRp(st.sisa)}</td></tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        }
+
+        // Modals & CRUD
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        function openPelangganModal(editId = null) {
+            const m = document.getElementById('pelangganModal');
+            if (editId) {
+                const p = db.pelanggan.find(x => x.id === editId);
+                document.getElementById('pelangganModalTitle').textContent = 'Edit Data Pelanggan';
+                document.getElementById('custIdEdit').value = p.id;
+                document.getElementById('custKode').value = p.kode;
+                document.getElementById('custNama').value = p.nama;
+                document.getElementById('custWA').value = p.wa;
+                document.getElementById('custAlamat').value = p.alamat;
+                document.getElementById('custProyek').value = p.proyek;
+                document.getElementById('custTipe').value = p.tipe;
+                document.getElementById('custBlok').value = p.blok;
+                document.getElementById('custHarga').value = p.harga;
+            } else {
+                document.getElementById('pelangganModalTitle').textContent = 'Tambah Data Pelanggan';
+                document.getElementById('pelangganForm').reset();
+                document.getElementById('custIdEdit').value = '';
+                document.getElementById('custKode').value = `PLG-${String(db.pelanggan.length + 1).padStart(3, '0')}`;
+            }
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function savePelanggan(e) {
+            e.preventDefault();
+            const editId = document.getElementById('custIdEdit').value;
+            const data = {
+                kode: document.getElementById('custKode').value,
+                nama: document.getElementById('custNama').value.trim(),
+                wa: document.getElementById('custWA').value.trim(),
+                alamat: document.getElementById('custAlamat').value.trim(),
+                proyek: document.getElementById('custProyek').value,
+                tipe: document.getElementById('custTipe').value,
+                blok: document.getElementById('custBlok').value.trim(),
+                harga: Number(document.getElementById('custHarga').value)
+            };
+            if (editId) {
+                const idx = db.pelanggan.findIndex(x => x.id === Number(editId));
+                if (idx >= 0) db.pelanggan[idx] = { ...db.pelanggan[idx], ...data };
+                showToast('Data pelanggan diperbarui.');
+            } else {
+                db.pelanggan.push({ id: Date.now(), ...data });
+                showToast('Pelanggan baru ditambahkan.');
+            }
+            saveDB();
+            closeModal('pelangganModal');
+            renderAll();
+        }
+
+        function openPembayaranModal() {
+            const sel = document.getElementById('payCustId');
+            sel.innerHTML = db.pelanggan.map(p => `<option value="${p.id}">${p.kode} — ${p.nama} (${p.blok})</option>`).join('');
+            document.getElementById('payNoTrx').value = `TRX-2026-${String(db.pembayaran.length + 1).padStart(4, '0')}`;
+            document.getElementById('payTanggal').value = TODAY;
+            document.getElementById('payNominal').value = '';
+            document.getElementById('payKeterangan').value = '';
+            onSelectPayCustomer();
+            const m = document.getElementById('pembayaranModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function onSelectPayCustomer() {
+            const id = document.getElementById('payCustId').value;
+            const st = getPelangganStats(id);
+            document.getElementById('payTagihan').value = st.sisa;
+            updateLiveSisa();
+        }
+
+        function updateLiveSisa() {
+            const tagihan = Number(document.getElementById('payTagihan').value || 0);
+            const bayar = Number(document.getElementById('payNominal').value || 0);
+            document.getElementById('liveSisaText').textContent = formatRp(Math.max(0, tagihan - bayar));
+        }
+
+        function savePembayaran(e) {
+            e.preventDefault();
+            const pelangganId = Number(document.getElementById('payCustId').value);
+            const tanggal = document.getElementById('payTanggal').value;
+            const nominal = Number(document.getElementById('payNominal').value);
+
+            // Cegah pencatatan pembayaran ganda (pelanggan, tanggal, nominal sama)
+            const isDuplicate = db.pembayaran.some(b => b.pelangganId === pelangganId && b.tanggal === tanggal && Number(b.nominal) === nominal);
+            if (isDuplicate) {
+                showToast('Peringatan: Terdeteksi pembayaran ganda pada tanggal & nominal yang sama!');
+                return;
+            }
+
+            const newId = db.pembayaran.length + 1;
+            db.pembayaran.unshift({
+                id: Date.now(),
+                noTrx: document.getElementById('payNoTrx').value,
+                noKwt: `KWT-2026-${String(newId).padStart(4, '0')}`,
+                tanggal,
+                pelangganId,
+                jenis: document.getElementById('payJenis').value,
+                nominal,
+                metode: document.getElementById('payMetode').value,
+                keterangan: document.getElementById('payKeterangan').value.trim()
+            });
+
+            saveDB();
+            closeModal('pembayaranModal');
+            renderAll();
+            showToast('Pembayaran berhasil dicatat & kuitansi siap dicetak.');
+        }
+
+        function openPengeluaranModal() {
+            document.getElementById('expTanggal').value = TODAY;
+            const m = document.getElementById('pengeluaranModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function savePengeluaran(e) {
+            e.preventDefault();
+            db.pengeluaran.push({
+                id: Date.now(),
+                tanggal: document.getElementById('expTanggal').value,
+                keterangan: document.getElementById('expKet').value.trim(),
+                nominal: Number(document.getElementById('expNominal').value)
+            });
+            saveDB();
+            closeModal('pengeluaranModal');
+            renderAll();
+            showToast('Pengeluaran operasional tercatat.');
+        }
+
+        function viewRiwayat(pelangganId) {
+            const p = db.pelanggan.find(x => x.id === Number(pelangganId));
+            const history = db.pembayaran.filter(b => b.pelangganId === Number(pelangganId));
+            const st = getPelangganStats(pelangganId);
+            document.getElementById('riwayatModalTitle').textContent = `Riwayat Pembayaran — ${p.nama}`;
+            document.getElementById('riwayatModalBody').innerHTML = `
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="p-3 bg-slate-50 rounded-xl"><p class="text-[11px] text-slate-500">Harga Unit</p><p class="font-bold text-navy text-sm">${formatRp(p.harga)}</p></div>
+                    <div class="p-3 bg-emerald-50 rounded-xl"><p class="text-[11px] text-emerald-700">Total Dibayar</p><p class="font-bold text-emerald-700 text-sm">${formatRp(st.totalBayar)}</p></div>
+                    <div class="p-3 bg-amber-50 rounded-xl"><p class="text-[11px] text-amber-700">Sisa Tagihan</p><p class="font-bold text-amber-700 text-sm">${formatRp(st.sisa)}</p></div>
+                </div>
+                <table class="w-full text-xs border-collapse">
+                    <thead><tr class="bg-slate-50 text-left text-slate-500 uppercase"><th class="p-2.5">No. TRX</th><th class="p-2.5">Tanggal</th><th class="p-2.5">Jenis</th><th class="p-2.5 text-right">Nominal</th><th class="p-2.5 text-center">Kuitansi</th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                        ${history.length ? history.map(h => `<tr><td class="p-2.5 font-mono">${h.noTrx}</td><td class="p-2.5">${formatTgl(h.tanggal)}</td><td class="p-2.5">${h.jenis}</td><td class="p-2.5 text-right font-bold text-emerald-700">${formatRp(h.nominal)}</td><td class="p-2.5 text-center"><button onclick="printKuitansi(${h.id})" class="text-navy underline font-semibold">Cetak</button></td></tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada pembayaran.</td></tr>'}
+                    </tbody>
+                </table>
+            `;
+            const m = document.getElementById('riwayatModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        // 5. Print Kuitansi PDF Resmi
+        function printKuitansi(payId) {
+            const b = db.pembayaran.find(x => x.id === payId);
+            const p = db.pelanggan.find(x => x.id === b.pelangganId);
+            const st = getPelangganStats(b.pelangganId);
+
+            document.getElementById('printArea').innerHTML = `
+                <div style="border: 2px solid #1B2A4A; padding: 28px; border-radius: 12px; font-family: Inter, sans-serif; max-width: 800px; margin: 0 auto;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 2px solid #C8A45D; padding-bottom: 16px; margin-bottom: 20px;">
+                        <div style="display:flex; align-items:center; gap: 14px;">
+                            <div style="width:52px; height:52px; background:#1B2A4A; color:#C8A45D; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px;">YMI</div>
+                            <div>
+                                <h1 style="margin:0; font-size:18px; color:#1B2A4A; font-weight:800;">PT. YUDYA MAHAKARYA INDONESIA</h1>
+                                <p style="margin:2px 0 0; font-size:12px; color:#64748B;">Probolinggo, Jawa Timur • Developer & Kontraktor Properti</p>
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <h2 style="margin:0; font-size:16px; color:#C8A45D; font-weight:800; letter-spacing:1px;">KUITANSI PEMBAYARAN</h2>
+                            <p style="margin:2px 0 0; font-size:12px; font-family:monospace; color:#1B2A4A;">No: ${b.noKwt}</p>
+                        </div>
+                    </div>
+
+                    <table style="width:100%; font-size:13px; border-collapse:collapse; margin-bottom:18px;">
+                        <tr><td style="padding:6px 0; width:190px; color:#64748B;">Nomor Transaksi</td><td style="font-weight:600; color:#1B2A4A;">: ${b.noTrx}</td></tr>
+                        <tr><td style="padding:6px 0; color:#64748B;">Tanggal Pembayaran</td><td style="font-weight:600; color:#1B2A4A;">: ${formatTgl(b.tanggal)}</td></tr>
+                        <tr><td style="padding:6px 0; color:#64748B;">Telah Diterima Dari</td><td style="font-weight:700; color:#1B2A4A;">: ${p.nama} (${p.kode})</td></tr>
+                        <tr><td style="padding:6px 0; color:#64748B;">Alamat / No. WA</td><td>: ${p.alamat} / ${p.wa}</td></tr>
+                        <tr><td style="padding:6px 0; color:#64748B;">Proyek & Unit</td><td style="font-weight:600;">: ${p.proyek} — ${p.tipe} (${p.blok})</td></tr>
+                        <tr><td style="padding:6px 0; color:#64748B;">Untuk Pembayaran</td><td>: ${b.jenis} (${b.metode}) ${b.keterangan ? '— ' + b.keterangan : ''}</td></tr>
+                    </table>
+
+                    <div style="background:#F9F4E8; border:1px solid #C8A45D; padding:14px 18px; border-radius:8px; margin-bottom:18px;">
+                        <p style="margin:0; font-size:11px; color:#64748B; text-transform:uppercase; font-weight:600;">Jumlah Uang</p>
+                        <p style="margin:4px 0; font-size:22px; font-weight:800; color:#1B2A4A;">${formatRp(b.nominal)}</p>
+                        <p style="margin:0; font-size:12px; font-style:italic; color:#475569;">Terbilang: # ${terbilang(b.nominal).trim()} Rupiah #</p>
+                    </div>
+
+                    <p style="font-size:13px; color:#1B2A4A; margin-bottom:28px;"><strong>Sisa Tagihan Unit:</strong> ${formatRp(st.sisa)}</p>
+
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:12px; color:#475569;">
+                        <div style="text-align:center;">
+                            <div style="width:90px; height:90px; border:2px dashed #C8A45D; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#C8A45D; font-weight:700; font-size:10px; margin:0 auto;">STEMPEL<br>RESMI YMI</div>
+                        </div>
+                        <div style="text-align:center; width:200px;">
+                            <p style="margin:0 0 54px;">Probolinggo, ${formatTgl(b.tanggal)}<br>Petugas Administrasi,</p>
+                            <p style="margin:0; font-weight:700; color:#1B2A4A; border-top:1px solid #1B2A4A; padding-top:4px;">Bag. Keuangan & Admin</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('printArea').classList.remove('hidden');
+            window.print();
+            document.getElementById('printArea').classList.add('hidden');
+        }
+
+        function printLaporan() {
+            document.getElementById('printArea').innerHTML = document.getElementById('reportContainer').innerHTML;
+            document.getElementById('printArea').classList.remove('hidden');
+            window.print();
+            document.getElementById('printArea').classList.add('hidden');
+        }
+
+        function exportLaporanCSV() {
+            const headers = ['No. TRX', 'Tanggal', 'Pelanggan', 'Proyek', 'Blok', 'Jenis', 'Metode', 'Nominal'];
+            const rows = db.pembayaran.map(b => {
+                const p = db.pelanggan.find(x => x.id === b.pelangganId);
+                return [b.noTrx, b.tanggal, `"${p ? p.nama : ''}"`, `"${p ? p.proyek : ''}"`, p ? p.blok : '', b.jenis, b.metode, b.nominal];
+            });
+            const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'Laporan_Keuangan_YMI_2026.csv';
+            a.click();
+            showToast('Laporan Excel (CSV) berhasil diunduh.');
+        }
+
+        // Backup, Restore, Reset
+        function backupDataJSON() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Backup_YMI_${TODAY}.json`;
+            a.click();
+            showToast('Backup JSON berhasil diunduh.');
+        }
+
+        function restoreDataJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed.pelanggan && parsed.pembayaran) {
+                        db = parsed;
+                        saveDB();
+                        renderAll();
+                        showToast('Data berhasil dipulihkan dari backup JSON.');
+                    }
+                } catch (err) {
+                    showToast('File JSON tidak valid.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetToDefaultData() {
+            db = structuredClone(DEFAULT_DB);
+            saveDB();
+            renderAll();
+            showToast('Data dikembalikan ke pengaturan awal.');
+        }
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDB();
+            navigate('dashboard');
+        });
+    </script>
+</body>
+</html>
